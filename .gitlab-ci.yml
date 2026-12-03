@@ -1,0 +1,84 @@
+stages:
+  - lint
+  - test-unit
+  - build
+  - publish
+
+default:
+  tags:
+    - docker
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE
+  PLATFORMS: linux/amd64,linux/arm64
+
+lint:python:
+  stage: lint
+  image: python:3.12-slim
+  script:
+    - python -m py_compile telegraf/nexus_traffic_monitor_high_frequency.py tools/convert_dashboards.py
+
+lint:shell:
+  stage: lint
+  image: koalaman/shellcheck-alpine:stable
+  script:
+    - shellcheck docker/entrypoint.sh
+
+test:unit:
+  stage: test-unit
+  image: python:3.12-slim
+  script:
+    - pip install --no-cache-dir requests prometheus_client
+    - python -m unittest discover -s tests -v
+
+# Fails if the Prometheus dashboards were not regenerated after changing
+# tools/convert_dashboards.py or the InfluxDB dashboards
+test:dashboards-up-to-date:
+  stage: test-unit
+  image: python:3.12-slim
+  script:
+    - python tools/convert_dashboards.py grafana/dashboards/influxdb /tmp/prometheus-dashboards
+    - diff -r /tmp/prometheus-dashboards grafana/dashboards/prometheus
+
+# Runs on every pipeline. Builds for amd64 only and smoke-tests the entrypoint
+build:image:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: tcp://docker:2375
+  script:
+    - docker build -t ntm:ci .
+    - docker run --rm ntm:ci telegraf --version
+    - mkdir -p /tmp/sw
+    - printf '[ci]\n10.0.0.1,admin,pw,https,443,False,10,ci\n10.0.0.2,admin,pw,https,443,False,10,ci\n' > /tmp/sw/sw.txt
+    - docker run --rm -e NTM_PRINT_CONFIG=1 -e GRAFANA_CLOUD_PROM_URL=https://example.invalid -e NTM_SWITCHES="$(cat /tmp/sw/sw.txt)" ntm:ci | tee /tmp/telegraf.conf
+    - test "$(grep -c '^\[\[inputs.exec\]\]' /tmp/telegraf.conf)" -eq 2
+    - grep -q 'log_stderr = true' /tmp/telegraf.conf
+
+# Multi-arch image to the GitLab registry on the default branch and on tags
+publish:image:
+  stage: publish
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: tcp://docker:2375
+  rules:
+    - if: $CI_COMMIT_TAG
+      variables:
+        EXTRA_TAG: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        EXTRA_TAG: latest
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - docker run --privileged --rm tonistiigi/binfmt --install arm64
+    - docker buildx create --use --name ntm-builder
+    - >
+      docker buildx build --platform "$PLATFORMS"
+      -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:$EXTRA_TAG"
+      --push .

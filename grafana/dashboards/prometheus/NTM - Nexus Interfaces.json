@@ -1,0 +1,2515 @@
+{
+  "__inputs": [],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    },
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "11.2.2"
+    },
+    {
+      "type": "panel",
+      "id": "table",
+      "name": "Table",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "text",
+      "name": "Text",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "datasource",
+          "uid": "grafana"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "description": "",
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 27,
+      "options": {
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        },
+        "content": "<table style=\"margin: 0px; padding: 0px; border: 1px; border-collapse: collapse;\" width=\"100%\">\n<tbody>\n<tr style=\"margin: 0px; padding: 0px;\">\n<td style=\"width: 15%; margin: 0px; padding: 0px; border: none;\" valign=\"middle\"><img id='cisco_logo' style=\"display: block; margin-left: auto; margin-right: auto;\" src='/public/img/ntm/cisco_logo.png' width=\"90\" />\n</td>\n<td style=\"width: 70%; margin: 0px; padding: 0px; border: none;\">\n<h2 style=\"text-align: center; margin: 2px;\"><span style=\"color: #0085FC;\"><strong>NTM - Nexus Traffic Monitoring - Interfaces</strong></span></h2>\n<h5 style=\"text-align: center; margin: 0px;\"><span style=\"color: #ff00ff;\">Interface(s) - ${intf}</span></span></h5>\n</td>\n<td style=\"width: 15%; margin: 0px; border: none;\" valign=\"middle\"><img id='your_logo' style=\"display: block; margin-left: auto; margin-right: auto;\" src='/public/img/ntm/your_logo.png' alt=\"\" width=\"90\"/>\n</td>\n</tr>\n</tbody>\n</table>",
+        "mode": "html"
+      },
+      "pluginVersion": "11.2.2",
+      "transparent": true,
+      "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false,
+            "width": 140
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Speed"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "gradient",
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "unit",
+                "value": "Gibits"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Location"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "Details of switches and switchports in ${__value.raw}",
+                    "url": "d/ntm-nexus-switch-monitoring-locations?var-location=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Switch Address"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "targetBlank": true,
+                    "title": "Details of switch ${__value.raw} and its ports",
+                    "url": "d/ntm-nexus-switch-monitoring-switch?var-switchname=${__data.fields[\"Switch Name\"]}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peer Name"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Details of peer ${__data.fields[\"Peer Type\"]} ${__data.fields[\"Peer Name\"]}",
+                    "url": "d/ntm-nexus-${__data.fields[\"Peer Type\"]}-monitoring-${__data.fields[\"Peer Type\"]}?var-${__data.fields[\"Peer Type\"]}name=${__data.fields[\"Peer Name\"]}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peer Interface"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Details of Interface ${__data.fields[\"Peer Interface\"]} in ${__data.fields[\"Peer Name\"]}",
+                    "url": "d/ntm-nexus-${__data.fields[\"Peer Type\"]}-monitoring-interfaces?var-intf=${__data.fields[\"Peer Interface\"]}&${__url_time_range}&var-${__data.fields[\"Peer Type\"]}name=${__data.fields[\"Peer Name\"]}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peer"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Details of peer ${__data.fields[\"Peer Type\"]} ${__data.fields[\"Peer Name\"]}",
+                    "url": "d/ntm-nexus-${__data.fields[\"Peer Type\"]}-monitoring-${__data.fields[\"Peer Type\"]}?var-${__data.fields[\"Peer Type\"]}name=${__data.fields[\"Peer Name\"]}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Description"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 300
+              },
+              {
+                "id": "custom.width"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 2
+      },
+      "id": 40,
+      "interval": "${min_interval}s",
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "countRows": false,
+          "fields": "",
+          "reducer": [
+            "sum"
+          ],
+          "show": false
+        },
+        "frameIndex": 0,
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "11.2.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "ntm_interface_info{switchname=~\"$switchname\",intf=~\"$intf\"} * on (switch, intf) group_left () max by (switch, intf) (ntm_interface_speed_gbps{switchname=~\"$switchname\",intf=~\"$intf\"})",
+          "refId": "A",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "hide": false
+        }
+      ],
+      "title": " ",
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "intf",
+                "location",
+                "switch",
+                "Value",
+                "switchname",
+                "description",
+                "oper_state",
+                "oper_mode",
+                "peer",
+                "peer_intf",
+                "peer_type",
+                "peer_name"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "includeByName": {},
+            "indexByName": {
+              "intf": 0,
+              "location": 1,
+              "switch": 2,
+              "Value": 3,
+              "switchname": 4,
+              "description": 5,
+              "oper_state": 6,
+              "oper_mode": 7,
+              "peer": 8,
+              "peer_intf": 9,
+              "peer_type": 10,
+              "peer_name": 11
+            },
+            "renameByName": {
+              "intf": "Interface",
+              "location": "Location",
+              "switch": "Switch Address",
+              "Value": "Speed",
+              "switchname": "Switch Name",
+              "description": "Description",
+              "oper_state": "Operational State",
+              "oper_mode": "Oper Mode",
+              "peer": "Peer",
+              "peer_intf": "Peer Interface",
+              "peer_type": "Peer Type",
+              "peer_name": "Peer Name"
+            }
+          }
+        }
+      ],
+      "transparent": true,
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "description": "Uses NTM collector to show average utilization of the collection interval",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "left",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Max/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "decimals"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "id": 55,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(ntm_interface_rx_bytes_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval]) * 8",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX Traffic {{intf}} <-- {{peer_name}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(ntm_interface_tx_bytes_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval]) * 8",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Traffic {{intf}} --> {{peer_name}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "ntm_interface_speed_gbps{switchname=~\"$switchname\",intf=~\"$intf\"} * 1e9",
+          "refId": "C",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Max {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": true
+        }
+      ],
+      "title": "Traffic on $intf on $switchname (${min_interval}-sec Avg)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "description": "Uses GNMI OpenConfig export to show average utilization of the sample interval. This data is not collected by the NTM collector and it must be configured separately.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "left",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Max/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "red",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "bps"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "decimals"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "id": 60,
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(oc_int_counters_out_octets{source=\"$switch\",name=~\"$intf\"}[$__rate_interval]) * 8",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Traffic {{name}}",
+          "interval": "1s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(oc_int_counters_in_octets{source=\"$switch\",name=~\"$intf\"}[$__rate_interval]) * 8",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX Traffic {{name}}",
+          "interval": "1s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "ntm_interface_speed_gbps{switchname=~\"$switchname\",intf=~\"$intf\"} * 1e9",
+          "refId": "C",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Max {{intf}} <--> {{peer_name}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": true
+        }
+      ],
+      "title": "Traffic on $intf on $switchname (1-sec Avg)",
+      "type": "timeseries",
+      "interval": "1s"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 50,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 0,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      },
+      "id": 8,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_crc_errors_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX CRC {{intf}} <-- {{peer_name}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_stomped_crc_errors_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "C",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX CRC Stomped {{intf}} <-- {{peer_name}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "Errors on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 50,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "decimals": 2,
+          "mappings": [],
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.6
+              },
+              {
+                "color": "red",
+                "value": 0.8
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      },
+      "id": 5,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(ntm_interface_rx_bytes_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval]) * 8 / (ntm_interface_speed_gbps{switchname=~\"$switchname\",intf=~\"$intf\"} * 1e9)",
+          "refId": "C",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX Traffic {{intf}} <-- {{peer_name}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(ntm_interface_tx_bytes_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval]) * 8 / (ntm_interface_speed_gbps{switchname=~\"$switchname\",intf=~\"$intf\"} * 1e9)",
+          "refId": "D",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Traffic {{intf}} --> {{peer_name}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "% Utilization on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "id": 56,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"64\"}[$__rate_interval])",
+          "refId": "C",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX <64 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"65-127\"}[$__rate_interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX 65 - 127 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"128-255\"}[$__rate_interval])",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX 128 - 255 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"256-511\"}[$__rate_interval])",
+          "refId": "D",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX 256 - 511 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"512-1023\"}[$__rate_interval])",
+          "refId": "E",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX 512 - 1023 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"1024-1518\"}[$__rate_interval])",
+          "refId": "F",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX 1024 - 1518 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_rx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"jumbo\"}[$__rate_interval])",
+          "refId": "G",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX Jumbo {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "RX Packet Distribution on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "id": 57,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_tx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"64\"}[$__rate_interval])",
+          "refId": "C",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX <64 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_tx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"65-127\"}[$__rate_interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX 65 - 127 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_tx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"128-255\"}[$__rate_interval])",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX 128 - 255 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_tx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"256-511\"}[$__rate_interval])",
+          "refId": "D",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX 256 - 511 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_tx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"512-1023\"}[$__rate_interval])",
+          "refId": "E",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX 512 - 1023 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_tx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"1024-1518\"}[$__rate_interval])",
+          "refId": "F",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX 1024 - 1518 bytes {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_interface_tx_size_packets_total{switchname=~\"$switchname\",intf=~\"$intf\",size=\"jumbo\"}[$__rate_interval])",
+          "refId": "G",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Jumbo {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "TX Packet Distribution on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "description": "These are the drops in the ingress queues caused by the PFC Watchdog feature as reported by the NX-OS command show queuing pfc-queue detail. Ingress queues are relevant only when PFC is enabled.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "gradientMode": "hue",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 0,
+          "fieldMinMax": false,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 30
+      },
+      "id": 62,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_queue_drop_packets_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Dropped Packets {{intf}} {{q}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "Per Queue Drops on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "description": "These are WRED/AFD & tail drops reported by the NX-OS command show queuing interface.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 30
+      },
+      "id": 51,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_queue_random_drop_packets_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Random Drops {{intf}} {{q}} --> {{peer}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_queue_drop_packets_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Drops {{intf}} {{q}} --> {{peer}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "Drops on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": 300000,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "binbps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Pause/"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "No. of Tx Pause per second"
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 38
+      },
+      "id": 48,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_queue_tx_pause_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Pause {{intf}} {{q}} --> {{peer}} {{peer_intf}}",
+          "interval": "${min_interval}s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(ntm_interface_rx_bytes_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval]) * 8",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX Traffic {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "TX Pause Frame Monitoring Compared with RX Traffic on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": 300000,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "binbps"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Pause/"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "No. of Rx Pause per second"
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 46
+      },
+      "id": 58,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_queue_rx_pause_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "RX Pause {{intf}} {{q}} --> {{peer}} {{peer_intf}}",
+          "interval": "${min_interval}s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(ntm_interface_tx_bytes_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval]) * 8",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Traffic {{intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "RX Pause Frame Monitoring Compared with TX Traffic on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": 300000,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 54
+      },
+      "id": 50,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "increase(ntm_queue_ecn_marked_packets_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval])",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "ECN Marked Pkts {{intf}} {{q}} --> {{peer}} {{peer_intf}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "ECN Counters on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "description": "This is the instant value at the time of collection",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "bars",
+            "fillOpacity": 0,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 62
+      },
+      "id": 49,
+      "options": {
+        "legend": {
+          "calcs": [
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "max_over_time(ntm_queue_depth{switchname=~\"$switchname\",intf=~\"$intf\"}[$__interval])",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Q Depth {{intf}} {{q}} --> {{peer}} {{peer_intf}}",
+          "interval": "${min_interval}s"
+        }
+      ],
+      "title": "Queue Utilization on $intf on $switchname",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 71
+      },
+      "id": 54,
+      "panels": [],
+      "title": "Beta",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "bars",
+            "fillOpacity": 25,
+            "gradientMode": "scheme",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue"
+              },
+              {
+                "color": "#EAB839",
+                "value": 500000
+              },
+              {
+                "color": "red",
+                "value": 2000000
+              }
+            ]
+          },
+          "unit": "decbytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.gradientMode",
+                "value": "scheme"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#acf30c"
+                    },
+                    {
+                      "color": "blue",
+                      "value": 100000
+                    },
+                    {
+                      "color": "#fb18ff",
+                      "value": 1000000
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 10
+              },
+              {
+                "id": "unit",
+                "value": "\u00b5s"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 72
+      },
+      "id": 63,
+      "options": {
+        "legend": {
+          "calcs": [
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "ntm_burst_peak{switchname=~\"$switchname\",intf=~\"$intf\"}",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Peak {{intf}} {{q}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "ntm_burst_start_depth{switchname=~\"$switchname\",intf=~\"$intf\"}",
+          "refId": "B",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Start {{intf}} {{q}}",
+          "interval": "${min_interval}s",
+          "hide": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "ntm_burst_end_depth{switchname=~\"$switchname\",intf=~\"$intf\"}",
+          "refId": "C",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "End {{intf}} {{q}}",
+          "interval": "${min_interval}s",
+          "hide": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "ntm_burst_duration_microseconds{switchname=~\"$switchname\",intf=~\"$intf\"}",
+          "refId": "D",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "Duration {{intf}} {{q}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "Burst (Left y-axis show peak buffer utilization (bar). Right y-axis show duration of burst (point))",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${data_source}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 2,
+          "fieldMinMax": false,
+          "mappings": [],
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          },
+          "unit": "bps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 72
+      },
+      "id": 53,
+      "interval": "${min_interval}s",
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "10.3.3",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${data_source}"
+          },
+          "editorMode": "code",
+          "expr": "rate(ntm_queue_tx_bytes_total{switchname=~\"$switchname\",intf=~\"$intf\"}[$__rate_interval]) * 8",
+          "refId": "A",
+          "format": "time_series",
+          "range": true,
+          "instant": false,
+          "legendFormat": "TX Traffic {{intf}} {{q}}",
+          "interval": "${min_interval}s",
+          "hide": false
+        }
+      ],
+      "title": "Per Queue Egress Traffic on $intf on $switch",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": [
+    "cisco",
+    "Nexus"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Data Source",
+        "multi": false,
+        "name": "data_source",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "type": "datasource"
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${data_source}"
+        },
+        "definition": "label_values(ntm_switch_info, switchname)",
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(ntm_switch_info, switchname)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 7,
+        "type": "query",
+        "label": "Switch Name",
+        "name": "switchname"
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${data_source}"
+        },
+        "definition": "label_values(ntm_switch_info{switchname=~\"$switchname\"}, switch)",
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(ntm_switch_info{switchname=~\"$switchname\"}, switch)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 7,
+        "type": "query",
+        "name": "switch",
+        "label": "Switch"
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${data_source}"
+        },
+        "definition": "label_values(ntm_interface_info{switchname=~\"$switchname\"}, intf)",
+        "hide": 0,
+        "includeAll": false,
+        "multi": true,
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(ntm_interface_info{switchname=~\"$switchname\"}, intf)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 7,
+        "type": "query",
+        "label": "Interfaces",
+        "name": "intf"
+      },
+      {
+        "hide": 2,
+        "name": "min_interval",
+        "label": "Collection interval (s)",
+        "query": "20",
+        "skipUrlSync": false,
+        "type": "constant",
+        "current": {
+          "value": "20",
+          "text": "20",
+          "selected": false
+        },
+        "options": [
+          {
+            "value": "20",
+            "text": "20",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "NTM - Nexus Interfaces",
+  "uid": "ntm-nexus-switch-monitoring-interfaces",
+  "version": 64,
+  "weekStart": ""
+}

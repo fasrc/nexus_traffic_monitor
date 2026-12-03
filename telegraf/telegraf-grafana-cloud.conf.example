@@ -1,0 +1,57 @@
+# Example Telegraf configuration to send NTM metrics to Grafana Cloud
+# (Prometheus remote write) or to any other Prometheus-compatible
+# remote-write endpoint.
+#
+# Copy to /etc/telegraf/telegraf.d/ntm.conf and set the environment variables
+# below, for example in /etc/default/telegraf:
+#   GRAFANA_CLOUD_PROM_URL=https://prometheus-prod-XX-prod-REGION.grafana.net/api/prom/push
+#   GRAFANA_CLOUD_PROM_USER=<numeric Prometheus instance ID>
+#   GRAFANA_CLOUD_API_KEY=<access policy token with metrics:write>
+
+[agent]
+  interval = "20s"
+  flush_interval = "20s"
+  precision = "1ms"
+  logfile = "/var/log/telegraf/telegraf.log"
+  logfile_rotation_max_size = "10MB"
+  logfile_rotation_max_archives = 5
+
+# Repeat this block for every switch input file
+[[inputs.exec]]
+  interval = "20s"
+  timeout = "19s"
+  commands = [
+    "python3 /usr/local/telegraf/nexus_traffic_monitor_high_frequency.py /usr/local/telegraf/nexus_cisco-sw.txt prometheus -vv",
+  ]
+  data_format = "prometheus"
+  # Version 2 keeps the Prometheus metric names (ntm_*) intact. Version 1
+  # appends "_counter" / "_gauge" to them
+  prometheus_metric_version = 2
+  # Optional, Telegraf 1.38 or newer: log to the Telegraf log instead of to
+  # files. Also add --log-stderr to the command and set debug = true in [agent]
+  #log_stderr = true
+
+# Optional: 1-second interface counters via gNMI. See README. These are
+# written as oc_int_counters_in_octets / oc_int_counters_out_octets
+#[[inputs.gnmi]]
+#  addresses = ["<switch_ip>:50050"]
+#  username = "switchuser"
+#  password = "switchuserpassword"
+#  enable_tls = true
+#  insecure_skip_verify = true
+#  [[inputs.gnmi.subscription]]
+#    origin = "openconfig"
+#    path = "/interfaces/interface/state/counters"
+#    name = "oc_int_counters"
+#    subscription_mode = "sample"
+#    sample_interval = "1s"
+
+[[outputs.http]]
+  url = "${GRAFANA_CLOUD_PROM_URL}"
+  data_format = "prometheusremotewrite"
+  username = "${GRAFANA_CLOUD_PROM_USER}"
+  password = "${GRAFANA_CLOUD_API_KEY}"
+  [outputs.http.headers]
+    Content-Type = "application/x-protobuf"
+    Content-Encoding = "snappy"
+    X-Prometheus-Remote-Write-Version = "0.1.0"

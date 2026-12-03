@@ -58,10 +58,10 @@ Pause frames compared againts traffic in the reverse directions - Used for lossl
 <img width="1714" alt="image" src="https://github.com/user-attachments/assets/2623f91c-bb66-47a2-9eef-b9208d9fc1f4">
 
 ## Architecture
-The NTM collector (nexus_traffic_monitor_*.py) pulls stats from Cisco Nexus 9000 switches using NX-API (HTTP) and SSH. The stats are normalized and correlated before writing to InfluxDB. Finally, Grafana provides the visualization and use-cases.
+The NTM collector (nexus_traffic_monitor_*.py) pulls stats from Cisco Nexus 9000 switches using NX-API (HTTP) and SSH. The stats are normalized and correlated before writing to a time-series database, either InfluxDB (line protocol) or Prometheus (text exposition format, remote-written to Grafana Cloud or any Prometheus-compatible backend). Finally, Grafana provides the visualization and use-cases.
 
 - **Data source**: [Cisco Nexus 9000 Switches)]([https://developer.cisco.com/docs/mds-9000-nx-api-reference/](https://github.com/paregupt/nexus_traffic_monitor/blob/main/telegraf/nexus_traffic_monitor_high_frequency.py)), read-only account is enough
-- **Data storage**: [InfluxDB](https://github.com/influxdata/influxdb), a time-series database
+- **Data storage**: [InfluxDB](https://github.com/influxdata/influxdb) or a Prometheus-compatible backend such as Grafana Cloud Metrics
 - **Visualization**: [Grafana](https://github.com/grafana/grafana)
 
 ## Installation
@@ -160,6 +160,110 @@ Setup password-less SSH from Ubuntu machine to Nexus switch by configuring follo
 username <user> sshkey <public_key_from_Ubuntu returned by cat ~/.ssh/id_rsa.pub>
 ```
 
+### Prometheus / Grafana Cloud (alternative to InfluxDB)
+The collector can also print metrics in the Prometheus text exposition format. Use `prometheus` instead of `influxdb-lp` as the output format and have Telegraf push the metrics with Prometheus remote write.
+
+A complete example is in [telegraf/telegraf-grafana-cloud.conf.example](telegraf/telegraf-grafana-cloud.conf.example). The key parts are:
+```
+[[inputs.exec]]
+   interval = "20s"
+   timeout = "19s"
+   commands = ["python3 /usr/local/telegraf/nexus_traffic_monitor_high_frequency.py /usr/local/telegraf/nexus_cisco-sw.txt prometheus -vv"]
+   data_format = "prometheus"
+   prometheus_metric_version = 2
+
+[[outputs.http]]
+   url = "${GRAFANA_CLOUD_PROM_URL}"
+   data_format = "prometheusremotewrite"
+   username = "${GRAFANA_CLOUD_PROM_USER}"
+   password = "${GRAFANA_CLOUD_API_KEY}"
+   [outputs.http.headers]
+      Content-Type = "application/x-protobuf"
+      Content-Encoding = "snappy"
+      X-Prometheus-Remote-Write-Version = "0.1.0"
+```
+`prometheus_metric_version = 2` is required. Without it Telegraf renames the metrics.
+
+Metrics are prefixed with `ntm_`:
+
+| Metric | Type | Labels |
+|--------|------|--------|
+| `ntm_switch_info` | gauge (always 1) | switch, switchname, location, type, model, sys_ver |
+| `ntm_switch_cpu_{user,kernel}_percent`, `ntm_switch_memory_{used,total}`, `ntm_switch_kernel_uptime_seconds`, `ntm_switch_response_time_seconds` | gauge | switch labels |
+| `ntm_switch_buffer_*` (with `-bufferstats`) | gauge | switch labels, asic_instance |
+| `ntm_interface_info` | gauge (always 1) | switch labels, intf, peer labels, oper_state, oper_mode, admin_state, description, down_reason |
+| `ntm_interface_up`, `ntm_interface_speed_gbps` | gauge | switch labels, intf, peer labels |
+| `ntm_interface_{rx,tx}_bytes_total`, `*_packets_total`, `*_crc_errors_total`, `ntm_interface_{rx,tx}_size_packets_total` | counter | switch labels, intf, peer labels (and `size`) |
+| `ntm_queue_*` | counter, `ntm_queue_depth` is a gauge | interface labels, q |
+| `ntm_pfcwd_*` (with `-pfcwd`) | counter | switch labels, intf, qosgrp |
+| `ntm_burst_*` (with `-burst`) | gauge | switch labels, intf, q |
+
+Peer labels are `peer`, `peer_name`, `peer_intf` and `peer_type`. Attributes that change often, such as `oper_state`, are kept off the counters so that `rate()` is not interrupted when a link flaps.
+
+Differences from the InfluxDB output:
+- Samples are stamped with the collection time. The switch-reported `modTs` is not used.
+- Only the most recent burst per interface and queue is exposed as gauges, together with `ntm_burst_peak_timestamp_seconds`. Prometheus cannot store individual burst events with their own timestamps.
+- Remote write has no staleness markers. After a label value changes (for example the LLDP peer), the old series stays visible in instant queries for up to 5 minutes.
+- The `oper_state != 'down'` filters on the total-traffic and top-N panels are dropped. Down ports carry no traffic, so the results are the same.
+- The Top-10 utilization tables have no Speed column.
+- The "None" interface-state series only matches a literal `None` label, which the collector never emits. Interfaces without a state show up as "Unknown".
+- The pause and ECN tables on the switch dashboard have an added Queue column.
+- The 1-second gNMI panel filters on the selected switch address. The InfluxDB version had a hardcoded IP.
+
+The Prometheus dashboards are generated from the InfluxDB ones by [tools/convert_dashboards.py](tools/convert_dashboards.py). To change a query, edit the script and rerun it:
+```
+python3 tools/convert_dashboards.py grafana/dashboards/influxdb grafana/dashboards/prometheus
+```
+
+### Running the collector in a container
+The [Dockerfile](Dockerfile) packages Telegraf and the collector. It is meant for the Prometheus / Grafana Cloud pipeline and works on plain ECS, ECS Anywhere, Docker or Kubernetes. GitLab CI ([.gitlab-ci.yml](.gitlab-ci.yml)) builds and publishes a multi-arch (amd64 and arm64) image to the project's container registry.
+
+At start, the entrypoint reads the switch inventory, generates a Telegraf configuration with one `inputs.exec` block per switch, and starts Telegraf.
+
+**One container covers many switches.** You do not need a container per switch. Every switch gets its own collector process, and the processes run in parallel inside the container, the same way as multiple `inputs.exec` blocks on a VM. The entrypoint splits the inventory so that every switch has its own input file, even if you provide several switches in one file.
+
+Add containers only when:
+- One task runs out of CPU. Split the switches into groups and give each group its own task. Watch `ntm_switch_response_time_seconds`. A poll that approaches the polling interval minus one second is cut off by Telegraf.
+- No single place can reach all of the switches, for example separate sites or networks.
+- You want a problem with one group of switches to stay away from the others.
+
+**Poll each switch from exactly one container.** With `-bufferstats` the collector clears the switch's buffer counters after each read, so two collectors polling the same switch corrupt the peak values. Run the service with a desired count of 1. On ECS, set `minimumHealthyPercent=0` and `maximumPercent=100` so that a deployment stops the old task before it starts the new one. Expect a few missing samples during a deployment. Do not put the container behind an auto-scaling policy.
+
+**Network.** The container only makes outbound connections: NX-API (TCP 443 by default) and, for `-burst`, `-pfcwd` and `-bufferstats`, SSH (TCP 22) to the switches, plus HTTPS to the remote write endpoint. No ports are exposed. On ECS, use Fargate if the VPC can already reach the switch management network (VPN or Direct Connect), or ECS Anywhere on a host near the switches.
+
+Configuration is through environment variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `GRAFANA_CLOUD_PROM_URL` | required | Remote write URL, for example `https://prometheus-prod-XX-prod-REGION.grafana.net/api/prom/push` |
+| `GRAFANA_CLOUD_PROM_USER` | | Remote write username (Grafana Cloud: the numeric Prometheus instance ID) |
+| `GRAFANA_CLOUD_API_KEY` | | Remote write password (Grafana Cloud: an access policy token with `metrics:write`) |
+| `NTM_SWITCHES` | | Switch inventory text in the [switch file format](telegraf/switch1.txt). Use this for an ECS secret |
+| `NTM_SWITCH_DIR` | `/etc/ntm/switches` | Directory with `*.txt` inventory files. Used in addition to `NTM_SWITCHES` |
+| `NTM_COLLECTOR_ARGS` | `-v` | Collector options, for example `-v -burst -pfcwd -bufferstats` |
+| `NTM_INTERVAL_SECONDS` | `20` | Polling interval. Do not go below 20 for real switches. Telegraf stops a poll after interval minus 1 second |
+| `NTM_LOG_TO_FILES` | `0` | `1` writes collector logs to files in the container instead of the container log |
+| `NTM_SSH_KEY` | | Private key for the SSH-based options. The matching public key must be configured on the switches. Host keys are accepted on first use |
+| `NTM_DRY_RUN` | `0` | `1` prints metrics to stdout instead of remote writing |
+| `NTM_PRINT_CONFIG` | `0` | `1` prints the generated Telegraf configuration and exits |
+
+The inventory contains switch passwords. Keep it in a secret store (on ECS, Secrets Manager or SSM Parameter Store exposed through the task definition `secrets` field as `NTM_SWITCHES`) and do not bake it into the image.
+
+Example:
+```
+docker run --rm \
+  -e GRAFANA_CLOUD_PROM_URL=... -e GRAFANA_CLOUD_PROM_USER=... -e GRAFANA_CLOUD_API_KEY=... \
+  -v $PWD/switches:/etc/ntm/switches:ro \
+  registry.example.com/group/nexus_traffic_monitor:latest
+```
+Use `-e NTM_DRY_RUN=1` first to check that the switches answer and the metrics look right.
+
+**Logging.** In the container, the collector logs to stderr (`--log-stderr`) and Telegraf forwards every line to the container log, so `docker logs` and the ECS `awslogs` driver show it. Each line has the Telegraf level prefix (`E!`, `W!`, `I!`, `D!`) and the switch input file name, for example `[10_1_1_1]`, to tell the switches apart. The entrypoint sets `debug = true` in the Telegraf agent section. Without it, Telegraf keeps only the first line (at most 512 bytes) of a command's stderr. The collector's own verbosity is still set by `NTM_COLLECTOR_ARGS`. The default `-v` logs warnings and errors. `-vv` logs every API call, which is a lot of output with many switches. Set `NTM_LOG_TO_FILES=1` to get the old behavior of rotating files under `/var/log/telegraf/` instead (10 MB, 10 backups per switch).
+
+On a VM, the collector still writes to files unless you pass `--log-stderr` and set `log_stderr = true` on the Telegraf `inputs.exec` block. This needs Telegraf 1.38 or newer, and the container image uses it.
+
+The 1-second gNMI interface counters (`inputs.gnmi`) are not part of the generated configuration. Add them to a separate Telegraf configuration if you need them.
+
 ### Low-granularity Interface Utilization
 (Optional)
 NTM collector uses NX-API and SSH to collect metrics from the switches. Do not run it lower than 20-seconds. This also means that the interface utilization in bits/second is at least 20-second average.
@@ -206,8 +310,14 @@ sudo apt-get install -y adduser libfontconfig1 musl
 wget https://dl.grafana.com/oss/release/grafana_11.2.2_amd64.deb
 sudo dpkg -i grafana_11.2.2_amd64.deb
 ```
-Add new datasource of InfluxDB if this is the first time. [See here how-to](https://www.since2k7.com/blog/2020/02/29/cisco-ucs-monitoring-using-grafana-influxdb-telegraf-utm-installation/#Verify_Grafana_and_InfluxDB_connection) or refer to Grafana docs.
-Import [dashboards](https://github.com/paregupt/nexus_traffic_monitor/tree/main/grafana/dashboard) in Grafana.
+For the InfluxDB dashboards, add new datasource of InfluxDB if this is the first time. [See here how-to](https://www.since2k7.com/blog/2020/02/29/cisco-ucs-monitoring-using-grafana-influxdb-telegraf-utm-installation/#Verify_Grafana_and_InfluxDB_connection) or refer to Grafana docs.
+Import the dashboards in Grafana:
+- InfluxDB: [grafana/dashboards/influxdb](grafana/dashboards/influxdb)
+- Prometheus (including Grafana Cloud): [grafana/dashboards/prometheus](grafana/dashboards/prometheus). Pick your Prometheus data source in the **Data Source** drop-down at the top of each dashboard.
+
+Both sets of dashboards use the same UIDs, so import only one set into a given Grafana instance.
+
+The Prometheus dashboards assume a 20-second collection interval. If you use another interval, edit the hidden `min_interval` dashboard variable (Dashboard settings > Variables, enable "Show hidden variables"). It sets the minimum step and the `rate()` window.
 
 
 # Notes

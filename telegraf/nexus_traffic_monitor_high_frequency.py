@@ -113,7 +113,7 @@ def parse_cmdline_arguments():
 
     desc_str = \
     'Pull stats from Cisco Nexus 9000 switches and print output in \n' + \
-    'formats like InfluxDB Line protocol'
+    'formats like InfluxDB Line protocol and Prometheus text format'
     epilog_str = \
     'This file pulls stats from Cisco Nexus 9000 switch and converts them \n' + \
     'into a database insert format. The database can be used by an app like\n' + \
@@ -129,14 +129,14 @@ def parse_cmdline_arguments():
     '  - Stitch the output for end-to-end traffic mapping and store\n' + \
     '    in a dictionary\n' + \
     '  - Finally, read the dictionary content to print in the desired\n' + \
-    '    output format, like InfluxDB Line Protocol'
+    '    output format, like InfluxDB Line Protocol or Prometheus text'
 
     parser = argparse.ArgumentParser(description=desc_str, epilog=epilog_str,
                 formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('input_file', action='store', help='file containing \
             the switch information in the format: IP,user,password,...')
     parser.add_argument('output_format', action='store', help='specify the \
-            output format', choices=['dict', 'influxdb-lp'])
+            output format', choices=['dict', 'influxdb-lp', 'prometheus'])
     parser.add_argument('-burst', dest='burst', \
             action='store_true', default=False, help='Pull NX-OS command \
             show queuing burst-detect')
@@ -151,6 +151,11 @@ def parse_cmdline_arguments():
             values can be captured the next time')
     parser.add_argument("--utcoh", type=str, help="UTC offset hours of the switch timezone. Example, +5, -7, etc. Not needed NX-OS 10.5(1) onwards")
     parser.add_argument("--utcom", type=str, help="UTC offset minutes of the switch timezone. Example, 30. Not needed NX-OS 10.5(1) onwards")
+    parser.add_argument('--log-stderr', dest='log_stderr', \
+            action='store_true', default=False, help='Log to stderr instead \
+            of to files under /var/log/telegraf. Lines carry the E!, W!, I!, \
+            D! prefixes understood by Telegraf (exec input log_stderr = true). \
+            Useful in containers')
     parser.add_argument('-V', dest='verify_only', \
             action='store_true', default=False, help='verify \
             connection and stats pull but do not print the stats')
@@ -171,6 +176,7 @@ def parse_cmdline_arguments():
     user_args['pfcwd'] = args.pfcwd
     user_args['bufferstats'] = args.bufferstats
     user_args['verify_only'] = args.verify_only
+    user_args['log_stderr'] = args.log_stderr
     user_args['verbose'] = args.verbose
     user_args['more_verbose'] = args.more_verbose
     user_args['most_verbose'] = args.most_verbose
@@ -182,34 +188,57 @@ def parse_cmdline_arguments():
     INPUT_FILE_PREFIX = \
             ((((user_args['input_file']).split('/'))[-1]).split('.'))[0]
 
+class TelegrafStderrFormatter(logging.Formatter):
+    """
+    Format log records for Telegraf's exec input with log_stderr = true.
+    Telegraf maps the E!, W!, I! and D! line prefixes to its own log levels.
+    Every line gets the prefix and the input file name so that multi-line
+    messages and interleaved output of many switches stay readable.
+    """
+    PREFIXES = {logging.CRITICAL: 'E! ', logging.ERROR: 'E! ',
+                logging.WARNING: 'W! ', logging.INFO: 'I! ',
+                logging.DEBUG: 'D! '}
+
+    def format(self, record):
+        prefix = self.PREFIXES.get(record.levelno, 'I! ')
+        text = super().format(record)
+        return '\n'.join('{}[{}] {}'.format(prefix, INPUT_FILE_PREFIX, line)
+                         for line in text.splitlines())
+
 def setup_logging():
     """Setup logging"""
 
-    this_filename = (FILENAME_PREFIX.split('/'))[-1]
-    logfile_location = LOGFILE_LOCATION + this_filename
-    logfile_prefix = logfile_location + '/' + this_filename
-    try:
-        os.mkdir(logfile_location)
-    except FileExistsError:
-        pass
-    except Exception:
-        # Log in local directory if can't be created in LOGFILE_LOCATION
-        logfile_prefix = FILENAME_PREFIX
-    finally:
-        logfile_name = logfile_prefix + '_' + INPUT_FILE_PREFIX + '.log'
-        rotator = RotatingFileHandler(logfile_name, maxBytes=LOGFILE_SIZE,
-                                      backupCount=LOGFILE_NUMBER)
-        formatter = logging.Formatter('%(asctime)s - %(levelname)s - ' \
-                                        '%(message)s')
-        rotator.setFormatter(formatter)
-        logger.addHandler(rotator)
+    if user_args.get('log_stderr'):
+        # stdout carries the metrics. Log to stderr instead of to files
+        handler = logging.StreamHandler(sys.stderr)
+        handler.setFormatter(TelegrafStderrFormatter('%(message)s'))
+        logger.addHandler(handler)
+    else:
+        this_filename = (FILENAME_PREFIX.split('/'))[-1]
+        logfile_location = LOGFILE_LOCATION + this_filename
+        logfile_prefix = logfile_location + '/' + this_filename
+        try:
+            os.mkdir(logfile_location)
+        except FileExistsError:
+            pass
+        except Exception:
+            # Log in local directory if can't be created in LOGFILE_LOCATION
+            logfile_prefix = FILENAME_PREFIX
+        finally:
+            logfile_name = logfile_prefix + '_' + INPUT_FILE_PREFIX + '.log'
+            rotator = RotatingFileHandler(logfile_name, maxBytes=LOGFILE_SIZE,
+                                          backupCount=LOGFILE_NUMBER)
+            formatter = logging.Formatter('%(asctime)s - %(levelname)s - ' \
+                                            '%(message)s')
+            rotator.setFormatter(formatter)
+            logger.addHandler(rotator)
 
-        if user_args.get('verbose'):
-            logger.setLevel(logging.WARNING)
-        if user_args.get('more_verbose'):
-            logger.setLevel(logging.INFO)
-        if user_args.get('most_verbose') or user_args.get('raw_dump'):
-            logger.setLevel(logging.DEBUG)
+    if user_args.get('verbose'):
+        logger.setLevel(logging.WARNING)
+    if user_args.get('more_verbose'):
+        logger.setLevel(logging.INFO)
+    if user_args.get('most_verbose') or user_args.get('raw_dump'):
+        logger.setLevel(logging.DEBUG)
 
 ###############################################################################
 # END: Generic functions
@@ -547,6 +576,306 @@ def print_output_in_influxdb_lp(switch_ip, per_switch_stats_dict):
     print(final_print_string)
 
 
+# Prometheus text exposition format
+# Metric families are accumulated across all switches and printed once at the
+# end of the run. The exposition format requires all samples of a family to be
+# grouped together under a single HELP/TYPE header.
+prom_families = {}
+
+# Interface data key -> (metric name suffix, help). All are counters.
+PROM_INTF_COUNTERS = {
+    'rx_bytes': ('rx_bytes_total', 'Bytes received'),
+    'tx_bytes': ('tx_bytes_total', 'Bytes transmitted'),
+    'rx_ucast_pkts': ('rx_unicast_packets_total',
+                      'Unicast packets received'),
+    'rx_multicast_pkts': ('rx_multicast_packets_total',
+                          'Multicast packets received'),
+    'rx_broadcast_pkts': ('rx_broadcast_packets_total',
+                          'Broadcast packets received'),
+    'tx_ucast_pkts': ('tx_unicast_packets_total',
+                      'Unicast packets transmitted'),
+    'tx_multicast_pkts': ('tx_multicast_packets_total',
+                          'Multicast packets transmitted'),
+    'tx_broadcast_pkts': ('tx_broadcast_packets_total',
+                          'Broadcast packets transmitted'),
+    'rx_crc': ('rx_crc_errors_total', 'Received frames with CRC errors'),
+    'rx_crc_stomped': ('rx_stomped_crc_errors_total',
+                       'Received frames with stomped CRC errors'),
+}
+
+# Interface data key -> (direction, size label value). Counters exposed as
+# ntm_interface_{rx,tx}_size_packets_total{size=...}
+PROM_INTF_PKT_SIZES = {
+    'rxPkts64Octets': ('rx', '64'),
+    'rxPkts65to127Octets': ('rx', '65-127'),
+    'rxPkts128to255Octets': ('rx', '128-255'),
+    'rxPkts256to511Octets': ('rx', '256-511'),
+    'rxPkts512to1023Octets': ('rx', '512-1023'),
+    'rxPkts1024to1518Octets': ('rx', '1024-1518'),
+    'rx_jumbo': ('rx', 'jumbo'),
+    'txPkts64Octets': ('tx', '64'),
+    'txPkts65to127Octets': ('tx', '65-127'),
+    'txPkts128to255Octets': ('tx', '128-255'),
+    'txPkts256to511Octets': ('tx', '256-511'),
+    'txPkts512to1023Octets': ('tx', '512-1023'),
+    'txPkts1024to1518Octets': ('tx', '1024-1518'),
+    'tx_jumbo': ('tx', 'jumbo'),
+}
+
+# Queue key -> (metric name suffix, type, help)
+PROM_QUEUE_METRICS = {
+    'tx_bytes': ('tx_bytes_total', 'counter', 'Bytes transmitted'),
+    'tx_pkts': ('tx_packets_total', 'counter', 'Packets transmitted'),
+    'drop_bytes': ('drop_bytes_total', 'counter', 'Bytes dropped'),
+    'drop_pkts': ('drop_packets_total', 'counter', 'Packets dropped'),
+    'rx_pause': ('rx_pause_total', 'counter', 'PFC pause frames received'),
+    'tx_pause': ('tx_pause_total', 'counter', 'PFC pause frames transmitted'),
+    'rand_drop_bytes': ('random_drop_bytes_total', 'counter',
+                        'Bytes randomly dropped (WRED)'),
+    'rand_drop_pkts': ('random_drop_packets_total', 'counter',
+                       'Packets randomly dropped (WRED)'),
+    'ecn_marked_pkts': ('ecn_marked_packets_total', 'counter',
+                        'Packets marked with ECN'),
+    'q_depth': ('depth', 'gauge', 'Current queue depth'),
+}
+
+# PFC watchdog key -> (metric name suffix, help). Keys have 'q-' stripped.
+PROM_PFCWD_METRICS = {
+    'shutdown': ('shutdown_total', 'PFC watchdog shutdown events'),
+    'restored': ('restored_total', 'PFC watchdog restore events'),
+    'pkt-drained': ('drained_packets_total',
+                    'Packets drained while PFC watchdog was active'),
+    'pkt-dropped': ('dropped_packets_total',
+                    'Packets dropped while PFC watchdog was active'),
+}
+
+# Burst key -> (metric name suffix, help)
+PROM_BURST_METRICS = {
+    'peak': ('peak', 'Peak queue depth of the most recent burst'),
+    'start-depth': ('start_depth',
+                    'Queue depth at the start of the most recent burst'),
+    'end-depth': ('end_depth',
+                  'Queue depth at the end of the most recent burst'),
+    'duration': ('duration_microseconds',
+                 'Duration of the most recent burst'),
+}
+
+
+def prom_escape(value):
+    """Escape a label value as per the Prometheus text format"""
+    return str(value).replace('\\', '\\\\').replace('"', '\\"'). \
+           replace('\n', '\\n')
+
+
+def prom_number(value):
+    """Return value as a Prometheus sample string, or None if not numeric"""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    if num != num or num in (float('inf'), float('-inf')):
+        return None
+    if num.is_integer() and abs(num) < 1e15:
+        return str(int(num))
+    return repr(num)
+
+
+def prom_add(name, mtype, help_str, labels, value):
+    """Add a sample to the family. Empty label values are dropped"""
+    sample = prom_number(value)
+    if sample is None:
+        if value is not None:
+            logger.warning('Skipping non-numeric value %r for %s', value, name)
+        return
+    full_name = 'ntm_' + name
+    family = prom_families.setdefault(full_name, {
+        'type': mtype, 'help': help_str, 'samples': {}})
+    label_str = ','.join('{}="{}"'.format(k, prom_escape(v))
+                         for k, v in sorted(labels.items())
+                         if v is not None and str(v) != '')
+    family['samples'][label_str] = sample
+
+
+def prom_switch_labels(switch_ip, stats):
+    """Labels identifying a switch"""
+    return {
+        'location': stats.get('location'),
+        'switch': switch_ip,
+        'switchname': stats.get('switchname'),
+        'type': stats.get('type'),
+    }
+
+
+def prom_intf_labels(switch_labels, intf, meta):
+    """
+    Labels identifying an interface. Only attributes that rarely change are
+    used so that counters keep a stable series. Volatile attributes like
+    oper_state are exposed via ntm_interface_info and ntm_interface_up
+    """
+    labels = dict(switch_labels)
+    labels['intf'] = intf
+    for key in ('peer', 'peer_intf', 'peer_name', 'peer_type'):
+        labels[key] = meta.get(key)
+    return labels
+
+
+def collect_output_in_prometheus(switch_ip, stats):
+    """Convert per_switch_stats_dict of one switch to Prometheus families"""
+
+    sw = prom_switch_labels(switch_ip, stats)
+
+    info = dict(sw)
+    info['model'] = stats.get('model')
+    info['sys_ver'] = stats.get('sys_ver')
+    prom_add('switch_info', 'gauge',
+             'Switch model and NX-OS version. Always 1', info, 1)
+
+    switch_metrics = (
+        ('response_time', 'switch_response_time_seconds', 'gauge',
+         'Time taken to collect stats from the switch'),
+        ('cpu_kernel', 'switch_cpu_kernel_percent', 'gauge',
+         'Kernel CPU utilization'),
+        ('cpu_user', 'switch_cpu_user_percent', 'gauge',
+         'User CPU utilization'),
+        ('mem_total', 'switch_memory_total', 'gauge',
+         'Total memory as reported by NX-OS'),
+        ('mem_used', 'switch_memory_used', 'gauge',
+         'Used memory as reported by NX-OS'),
+        ('peak_bytes_no_drop', 'switch_peak_buffer_no_drop', 'gauge',
+         'Peak no-drop buffer usage'),
+        ('peak_bytes_drop', 'switch_peak_buffer_drop', 'gauge',
+         'Peak drop buffer usage'),
+        ('kernel_uptime', 'switch_kernel_uptime_seconds', 'gauge',
+         'Kernel uptime'),
+    )
+    for key, name, mtype, help_str in switch_metrics:
+        if key in stats:
+            prom_add(name, mtype, help_str, sw, stats[key])
+
+    buffer_metrics = (
+        ('peak_cell_drop_pg', 'switch_buffer_peak_cells_drop', 'gauge',
+         'Peak buffer cells used in drop priority groups'),
+        ('peak_cell_no_drop', 'switch_buffer_peak_cells_no_drop', 'gauge',
+         'Peak buffer cells used in no-drop priority groups'),
+        ('cell_count_drop_pg', 'switch_buffer_cells_drop', 'gauge',
+         'Buffer cells allowed in drop priority groups'),
+        ('cell_count_no_drop_pg', 'switch_buffer_cells_no_drop', 'gauge',
+         'Buffer cells allowed in no-drop priority groups'),
+    )
+    for instance, instance_dict in stats.get('buffer_usage', {}).items():
+        labels = dict(sw)
+        # 'instance' is reserved by Prometheus for the scrape target
+        labels['asic_instance'] = instance
+        for key, name, mtype, help_str in buffer_metrics:
+            if key in instance_dict:
+                prom_add(name, mtype, help_str, labels, instance_dict[key])
+
+    for intf, per_intf_dict in stats.get('intf', {}).items():
+        meta = per_intf_dict.get('meta', {})
+        data = per_intf_dict.get('data', {})
+        labels = prom_intf_labels(sw, intf, meta)
+
+        info = dict(labels)
+        for key in ('admin_state', 'oper_state', 'oper_mode'):
+            info[key] = meta.get(key)
+        info['description'] = data.get('description')
+        info['down_reason'] = data.get('down_reason')
+        prom_add('interface_info', 'gauge',
+                 'Interface attributes. Always 1', info, 1)
+
+        if 'oper_state' in meta:
+            prom_add('interface_up', 'gauge',
+                     '1 if the operational state is up, else 0', labels,
+                     1 if meta['oper_state'] == 'up' else 0)
+        if 'oper_speed' in data:
+            prom_add('interface_speed_gbps', 'gauge',
+                     'Operational speed in Gbps', labels, data['oper_speed'])
+
+        for key, (suffix, help_str) in PROM_INTF_COUNTERS.items():
+            if key in data:
+                prom_add('interface_' + suffix, 'counter', help_str, labels,
+                         data[key])
+        for key, (direction, size) in PROM_INTF_PKT_SIZES.items():
+            if key in data:
+                size_labels = dict(labels)
+                size_labels['size'] = size
+                prom_add('interface_{}_size_packets_total'.format(direction),
+                         'counter',
+                         'Packets {} by size in bytes'.format(
+                             'received' if direction == 'rx' else
+                             'transmitted'),
+                         size_labels, data[key])
+
+        for q_name, per_q_dict in per_intf_dict.get('out_queue', {}).items():
+            q_labels = dict(labels)
+            q_labels['q'] = q_name
+            for key, (suffix, mtype, help_str) in PROM_QUEUE_METRICS.items():
+                if key in per_q_dict:
+                    prom_add('queue_' + suffix, mtype, help_str, q_labels,
+                             per_q_dict[key])
+
+        for qosgrp, wd_dict in per_intf_dict.get('pfcwd', {}).items():
+            wd_labels = dict(sw)
+            wd_labels['intf'] = intf
+            wd_labels['qosgrp'] = qosgrp
+            for key, val in wd_dict.items():
+                if key in PROM_PFCWD_METRICS:
+                    suffix, help_str = PROM_PFCWD_METRICS[key]
+                    prom_add('pfcwd_' + suffix, 'counter', help_str,
+                             wd_labels, val)
+                else:
+                    logger.info('Skipping unknown PFC watchdog key %s', key)
+
+        # Only the most recent burst per interface and queue is exposed.
+        # Prometheus has no way to represent discrete events
+        latest = {}
+        for burst in per_intf_dict.get('burst', []):
+            q_name = burst.get('q')
+            peak_time = burst.get('peak-time', '')
+            if q_name is None:
+                continue
+            if q_name not in latest or \
+                    peak_time >= latest[q_name].get('peak-time', ''):
+                latest[q_name] = burst
+        for q_name, burst in latest.items():
+            b_labels = dict(sw)
+            b_labels['intf'] = intf
+            b_labels['q'] = q_name
+            for key, (suffix, help_str) in PROM_BURST_METRICS.items():
+                if key in burst:
+                    prom_add('burst_' + suffix, 'gauge', help_str, b_labels,
+                             burst[key])
+            if 'peak-time' in burst:
+                try:
+                    # "2024/04/30 09:05:33:777848"
+                    peak_ts = datetime.strptime(burst['peak-time'],
+                                '%Y/%m/%d %H:%M:%S:%f').timestamp()
+                    prom_add('burst_peak_timestamp_seconds', 'gauge',
+                             'Time of the most recent burst peak (collector '
+                             'local time)', b_labels, peak_ts)
+                except ValueError:
+                    logger.warning('Unparsable peak-time %s',
+                                   burst['peak-time'])
+
+
+def print_output_in_prometheus():
+    """Print all accumulated families in Prometheus text exposition format"""
+    lines = []
+    for name in sorted(prom_families):
+        family = prom_families[name]
+        lines.append('# HELP {} {}'.format(name, family['help']))
+        lines.append('# TYPE {} {}'.format(name, family['type']))
+        for label_str, sample in sorted(family['samples'].items()):
+            if label_str:
+                lines.append('{}{{{}}} {}'.format(name, label_str, sample))
+            else:
+                lines.append('{} {}'.format(name, sample))
+    if lines:
+        print('\n'.join(lines))
+
+
 def print_output(switch_ip, per_switch_stats_dict):
     """Print outout in the desired output format"""
 
@@ -565,6 +894,11 @@ def print_output(switch_ip, per_switch_stats_dict):
         logger.info('Printing output in InfluxDB Line Protocol format')
         print_output_in_influxdb_lp(switch_ip, per_switch_stats_dict)
         logger.info('Printing output - DONE')
+    if user_args['output_format'] == 'prometheus':
+        # Only accumulate here. print_output_in_prometheus() prints once after
+        # all switches are done
+        logger.info('Collecting output in Prometheus format')
+        collect_output_in_prometheus(switch_ip, per_switch_stats_dict)
 
 ###############################################################################
 # END: Output functions
@@ -1776,7 +2110,10 @@ def main(argv):
     parse_cmdline_arguments()
     setup_logging()
 
-    logger.warning('---- START (version %s) (last update %s) ----', \
+    # These markers are for the log files. When logging to stderr, Telegraf
+    # shows every poll anyway, so avoid a warning per switch per interval
+    marker_log = logger.info if user_args['log_stderr'] else logger.warning
+    marker_log('---- START (version %s) (last update %s) ----', \
                                __version__, __updated__)
 
     # Read input file to get the switches
@@ -1796,6 +2133,9 @@ def main(argv):
             stats_dict[switch_ip]['response_time'] = \
                         round((connect_time - input_read_time), 3)
             print_output(switch_ip, stats_dict[switch_ip])
+        if user_args['output_format'] == 'prometheus' and \
+                not user_args['verify_only']:
+            print_output_in_prometheus()
     except Exception as excp:
         logger.exception('Exception with print_output:%s', (str)(excp))
 
@@ -1881,7 +2221,7 @@ def main(argv):
     logger.info('%s', time_output)
     # DONE: Print response time - total and per command set
 
-    logger.warning('---------- END ----------')
+    marker_log('---------- END ----------')
 
 if __name__ == '__main__':
     main(sys.argv)
